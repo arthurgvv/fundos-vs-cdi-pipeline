@@ -27,6 +27,15 @@ TABELA_INF_DIARIO = f"{CATALOGO}.{SCHEMA_BRONZE}.inf_diario_fi"  # cotas diária
 TABELA_REGISTRO_CLASSE = f"{CATALOGO}.{SCHEMA_BRONZE}.registro_classe"  # cadastro das classes
 TABELA_CDI = f"{CATALOGO}.{SCHEMA_BRONZE}.cdi_diario"  # CDI diário do BCB
 
+# ---------- Tabelas Silver ----------
+TABELA_SILVER_COTA = f"{CATALOGO}.{SCHEMA_SILVER}.cota_diaria"  # 1 linha por classe + subclasse + dia, tipada
+TABELA_SILVER_CLASSE = f"{CATALOGO}.{SCHEMA_SILVER}.classe_fundo"  # 1 linha por CNPJ de classe
+TABELA_SILVER_CDI = f"{CATALOGO}.{SCHEMA_SILVER}.cdi_diario"  # 1 linha por dia útil, taxa em fração
+
+# ---------- Limites das checagens de qualidade ----------
+COBERTURA_MINIMA_CADASTRO = 0.95  # pelo menos 95% das classes com cota precisam achar par no cadastro
+TAXA_CDI_MAXIMA_DIA = 0.001  # 0,1% ao dia (~28% ao ano): acima disso o dado está errado
+
 # ---------- Contratos de layout (colunas esperadas de cada fonte) ----------
 COLUNAS_INF_DIARIO = [  # layout pós-Resolução CVM 175; se a CVM mudar, a ingestão para e avisa
     "TP_FUNDO_CLASSE", "CNPJ_FUNDO_CLASSE", "ID_SUBCLASSE", "DT_COMPTC", "VL_TOTAL",
@@ -46,3 +55,10 @@ def listar_arquivos(pasta, extensao):
     if not nomes:  # pasta vazia não é normal
         raise FileNotFoundError(f"Nenhum arquivo {extensao} em {pasta}")  # falha clara
     return nomes  # ex.: ["inf_diario_fi_202609.csv", "inf_diario_fi_202610.csv"]
+
+
+def checar(condicao, mensagem):
+    """Checagem de qualidade: se `condicao` for falsa, interrompe o notebook (e o job) com `mensagem`."""
+    if not condicao:  # a regra foi violada
+        raise ValueError(f"Falha de qualidade: {mensagem}")  # o job para e dispara o alerta
+    print(f"OK {mensagem}")  # registra no log que a checagem passou

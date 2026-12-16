@@ -60,13 +60,18 @@ docs/       diagramas/ (componentes, implantação, orquestração, ERD), decis�
 3. Coloque os arquivos das fontes no Volume, conforme [notebooks/bronze/README.md](notebooks/bronze/README.md).
    Por enquanto isso é manual; o download automático entra na fase de orquestração.
 4. Bronze, na ordem: `01_bronze_inf_diario` → `02_bronze_registro_classe` → `03_bronze_cdi`.
-5. Silver, Gold e o job agendado entram nas próximas fases.
+5. Silver, na ordem: `notebooks/silver/01_silver_cota_diaria` → `02_silver_classe_fundo` → `03_silver_cdi_diario`.
+6. Gold e o job agendado entram nas próximas fases.
 
 ## Stack
 Databricks · PySpark · Delta Lake · Unity Catalog · Databricks Workflows · Databricks SQL
 
 ## Aprendizados
 > Preenchido ao longo do projeto.
+
+- **Medir antes de confiar na documentação:** o `cad_fi.csv` parecia o cadastro certo, mas só cobria 5,7% das classes do informe. O `registro_classe.csv` cobre 97,8%.
+- **`COUNT(DISTINCT a, b, c)` ignora linhas com nulo:** isso fez 1,56 milhão de linhas parecerem 62 mil chaves. Por isso a chave da Silver nunca tem nulo.
+- **Confira os bytes, não a tela:** "GALÁPAGOS" aparecia quebrado no terminal do Windows, mas `hex()` mostrou que o dado estava certo. O problema era só a exibição.
 
 ## Autor
 Arthur: [GitHub](https://github.com/arthurgvv)
