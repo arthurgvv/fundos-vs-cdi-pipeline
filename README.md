@@ -32,8 +32,8 @@ flowchart LR
 - **Governança:** Unity Catalog (catálogo, schemas e Volume para arquivos brutos)
 - **Qualidade:** checagens em cada camada
 
-Mais detalhes: [arquitetura (draw.io)](docs/arquitetura.drawio) · [fluxo e job](docs/fluxo.md) ·
-[modelo de dados](docs/erd.md) · [decisões](docs/decisoes.md) · [plano](docs/plano.md)
+Mais detalhes: [diagramas](docs/diagramas/README.md) (componentes, implantação, orquestração, modelo de dados) ·
+[decisões](docs/decisoes.md) · [fontes](docs/fontes.md) · [plano](docs/plano.md)
 
 ## Fontes
 | Fonte | Conteúdo | Formato |
@@ -51,7 +51,7 @@ notebooks/
   bronze/   ingestão dos arquivos da landing para Delta
   silver/   limpeza e tipagem
   gold/     métricas de negócio
-docs/       diagramas, ERD, decisões, plano
+docs/       diagramas/ (componentes, implantação, orquestração, ERD), decisões, fontes, plano
 ```
 
 ## Como rodar
