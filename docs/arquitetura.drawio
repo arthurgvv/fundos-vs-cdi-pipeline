@@ -22,11 +22,11 @@
           <mxGeometry x="40" y="330" width="190" height="70" as="geometry" />
         </mxCell>
 
-        <mxCell id="uc" value="Unity Catalog: catálogo monitor_fundos" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=none;strokeColor=#666666;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="uc" value="Unity Catalog: catálogo workspace (schemas fundos_*)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=none;strokeColor=#666666;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="270" y="90" width="900" height="330" as="geometry" />
         </mxCell>
 
-        <mxCell id="landing" value="&lt;b&gt;Volume&lt;/b&gt;&lt;br&gt;landing.raw&lt;br&gt;&lt;br&gt;arquivos originais&lt;br&gt;(zip, csv, json)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=12;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+        <mxCell id="landing" value="&lt;b&gt;Volume&lt;/b&gt;&lt;br&gt;fundos_landing.raw&lt;br&gt;&lt;br&gt;arquivos originais&lt;br&gt;(zip, csv, json)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=12;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
           <mxGeometry x="300" y="160" width="170" height="210" as="geometry" />
         </mxCell>
         <mxCell id="bronze" value="&lt;b&gt;Bronze (Delta)&lt;/b&gt;&lt;br&gt;&lt;br&gt;inf_diario_fi&lt;br&gt;registro_classe&lt;br&gt;cdi_diario&lt;br&gt;&lt;br&gt;&lt;i&gt;tudo string +&lt;br&gt;_ingestion_ts&lt;br&gt;_source_file&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">

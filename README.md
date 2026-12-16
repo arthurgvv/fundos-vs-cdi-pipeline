@@ -47,18 +47,20 @@ Detalhes e armadilhas de cada fonte em [docs/fontes.md](docs/fontes.md).
 ## Estrutura do repositório
 ```
 notebooks/
-  bronze/   ingestão das fontes para Delta
+  00_setup/ configuração compartilhada e setup do Unity Catalog
+  bronze/   ingestão dos arquivos da landing para Delta
   silver/   limpeza e tipagem
   gold/     métricas de negócio
 docs/       diagramas, ERD, decisões, plano
 ```
 
 ## Como rodar
-> Será completado ao fim de cada fase.
-
-1. Workspace Databricks com Unity Catalog (funciona no Free Edition).
-2. Criar catálogo, schemas e Volume (notebook de setup em `notebooks/bronze`).
-3. Rodar os notebooks da Bronze, depois Silver e Gold, ou o job do Workflows.
+1. No Databricks, crie uma Git folder apontando para este repositório.
+2. Rode `notebooks/00_setup/01_unity_catalog.sql` uma vez para criar os schemas `fundos_*` e o Volume no catálogo `workspace`.
+3. Coloque os arquivos das fontes no Volume, conforme [notebooks/bronze/README.md](notebooks/bronze/README.md).
+   Por enquanto isso é manual; o download automático entra na fase de orquestração.
+4. Bronze, na ordem: `01_bronze_inf_diario` → `02_bronze_registro_classe` → `03_bronze_cdi`.
+5. Silver, Gold e o job agendado entram nas próximas fases.
 
 ## Stack
 Databricks · PySpark · Delta Lake · Unity Catalog · Databricks Workflows · Databricks SQL

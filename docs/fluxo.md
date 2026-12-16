@@ -13,8 +13,8 @@ flowchart LR
         C[BCB SGS série 12<br/>CDI diário JSON]
     end
 
-    subgraph UC[Unity Catalog: monitor_fundos]
-        V[(Volume<br/>landing.raw)]
+    subgraph UC[Unity Catalog: workspace.fundos_*]
+        V[(Volume<br/>fundos_landing.raw)]
         subgraph Bronze
             B1[inf_diario_fi]
             B2[registro_classe]

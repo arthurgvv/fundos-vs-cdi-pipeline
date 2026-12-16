@@ -3,7 +3,7 @@
 Registro curto do *porquê* de cada escolha, útil para revisar o projeto e para entrevistas.
 
 ## D1. Arquivos brutos em um Volume do Unity Catalog
-Os ZIP, CSV e JSON baixados ficam em `/Volumes/monitor_fundos/landing/raw/<fonte>/`.
+Os ZIP, CSV e JSON baixados ficam em `/Volumes/workspace/fundos_landing/raw/<fonte>/`.
 **Por quê:** guarda o original exatamente como veio, permite reprocessar sem baixar de novo e é governado
 pelo Unity Catalog (permissões e auditoria), em vez de DBFS ou caminho solto.
 
@@ -24,13 +24,33 @@ daquele `_source_file` em vez de só acrescentar.
 ## D5. Cadastro via `registro_fundo_classe.zip` em vez de `cad_fi.csv`
 **Por quê:** depois da Resolução CVM 175 o informe diário é identificado por `CNPJ_FUNDO_CLASSE`.
 O `cad_fi.csv` continua no layout antigo (`CNPJ_FUNDO`) e não cobre as classes novas.
-Ver [fontes](fontes.md).
+**Medido no informe de nov/2026 (25.526 classes):** 1.444 acham par no `cad_fi.csv` (5,7%) e 25.288 acham par
+no `registro_classe.csv` (99,1%). Detalhe: no `registro_classe` o CNPJ vem **sem pontuação**, então
+a Silver precisa padronizar os dois lados (só dígitos) antes do join. Ver [fontes](fontes.md).
 
 ## D6. Granularidade da Silver: classe + subclasse + dia
 **Por quê:** o informe traz uma linha por subclasse quando ela existe, cada uma com sua cota.
 Juntar as subclasses misturaria cotas diferentes e distorceria a rentabilidade.
 
-## D7. Escopo inicial: 3 meses
+## D7. Download (landing) separado da carga Bronze
+Os notebooks Bronze **só leem o Volume** e processam todo arquivo que estiver na pasta da fonte.
+Por enquanto os arquivos são colocados manualmente; o download automático entra como uma tarefa
+separada na fase de orquestração.
+**Por quê:** é a separação clássica entre *extract* e *load*. Se a carga falhar, reprocessa sem bater de novo
+na CVM ou no BCB. Se a fonte cair, o erro fica isolado na tarefa de download. E a Bronze não muda quando o
+download deixar de ser manual.
+
+## D8. Cadastro: substituição total; Informe e CDI: substituição por arquivo
+O cadastro é um retrato completo, então cada carga troca a tabela inteira. O histórico fica no *time travel* do Delta.
+Informe e CDI chegam em vários arquivos, então cada arquivo substitui só as próprias linhas (`replaceWhere` em `_source_file`).
+Se dois arquivos de CDI cobrirem o mesmo dia, a Bronze guarda os dois e a Silver fica com o mais recente.
+
+## D9. Contrato de layout na entrada
+Cada notebook Bronze confere se as colunas esperadas vieram e falha se não vieram.
+**Por quê:** foi exatamente uma mudança de layout (CVM 175) que encontramos na fase 0. É melhor parar o job
+do que gravar dado errado em silêncio.
+
+## D10. Escopo inicial: 3 meses
 **Por quê:** cerca de 1,6 milhão de linhas é suficiente para métricas com sentido (volatilidade, drawdown)
 e é leve para o compute gratuito ou serverless. O código recebe os meses como parâmetro, então ampliar
 depois é só configuração.

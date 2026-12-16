@@ -29,7 +29,8 @@ Inspecionadas em 16/12/2026.
 - **Planejado originalmente:** `cad_fi.csv`. Ele **ainda está no layout antigo** (`CNPJ_FUNDO`) e não
   traz as classes criadas pela CVM 175, então não faz join confiável com o informe diário.
 - **Usaremos:** `https://dados.cvm.gov.br/dados/FI/CAD/DADOS/registro_fundo_classe.zip`, que contém:
-  - `registro_classe.csv`: chave `CNPJ_Classe`, que liga com `CNPJ_FUNDO_CLASSE`. Traz `Denominacao_Social`,
+  - `registro_classe.csv`: chave `CNPJ_Classe`, que liga com `CNPJ_FUNDO_CLASSE` (cobertura de 99,1% contra 5,7% do `cad_fi.csv`).
+    O CNPJ vem **só com dígitos** (`00017024000153`), enquanto no informe vem formatado (`00.017.024/0001-53`). Traz `Denominacao_Social`,
     `Classificacao`, `Indicador_Desempenho` (o benchmark declarado, útil para a pergunta de negócio), `Situacao` etc.
   - `registro_fundo.csv`: o fundo "guarda-chuva" (gestor, administrador); liga por `ID_Registro_Fundo`. Opcional.
   - `registro_subclasse.csv`: subclasses. Opcional.
