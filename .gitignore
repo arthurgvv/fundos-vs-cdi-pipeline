@@ -1,0 +1,34 @@
+# --- Dados brutos: nunca vão para o Git (ficam no Volume do Unity Catalog) ---
+data/
+dados/
+*.zip
+*.csv
+*.parquet
+*.json.gz
+# exceção: arquivos pequenos de exemplo/teste, se um dia forem necessários
+!tests/fixtures/*.csv
+
+# --- Segredos e credenciais ---
+.env
+.env.*
+*.pem
+*.key
+.databrickscfg
+secrets/
+token*.txt
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# --- Databricks / IDE / SO ---
+.databricks/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.drawio.bkp
+*.drawio.dtmp
