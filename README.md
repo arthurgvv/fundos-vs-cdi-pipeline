@@ -1,2 +1,70 @@
-# fundos-vs-cdi-pipeline
-Pipeline de dados em arquitetura medalhão no Databricks: fundos de investimento da CVM vs CDI do Banco Central.
+# Monitor de Fundos e Macro
+
+> **Quais fundos de investimento batem o CDI?**
+> Pipeline de dados no Databricks, em arquitetura medalhão, com dados públicos da CVM e do Banco Central.
+
+![status](https://img.shields.io/badge/status-em%20constru%C3%A7%C3%A3o-orange)
+
+## Problema
+O investidor compara fundos pelo CDI, mas os dados oficiais estão espalhados. As cotas diárias de
+mais de 25 mil classes de fundos vêm da CVM, e o CDI vem do Banco Central, em formatos e granularidades
+diferentes. Este projeto junta essas fontes em um pipeline diário e confiável e calcula, para cada fundo:
+rentabilidade vs CDI, volatilidade, drawdown máximo e captação líquida.
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    F[CVM + BCB<br/>dados públicos] --> V[(Volume UC<br/>arquivos brutos)]
+    V --> B[Bronze<br/>dado bruto em Delta]
+    B --> S[Silver<br/>limpo e tipado]
+    S --> G[Gold<br/>métricas vs CDI]
+    G --> D[Dashboard<br/>Databricks SQL]
+```
+
+| Camada | O que faz |
+|---|---|
+| **Bronze** | Cópia fiel da fonte em Delta (tudo `STRING`) + `_ingestion_ts` e `_source_file` |
+| **Silver** | Tipagem, deduplicação, remoção de cotas nulas ou zeradas |
+| **Gold** | Rentabilidade vs CDI, volatilidade, drawdown, captação líquida |
+
+- **Orquestração:** Databricks Workflows, com job diário e alerta em falha
+- **Governança:** Unity Catalog (catálogo, schemas e Volume para arquivos brutos)
+- **Qualidade:** checagens em cada camada
+
+Mais detalhes: [arquitetura (draw.io)](docs/arquitetura.drawio) · [fluxo e job](docs/fluxo.md) ·
+[modelo de dados](docs/erd.md) · [decisões](docs/decisoes.md) · [plano](docs/plano.md)
+
+## Fontes
+| Fonte | Conteúdo | Formato |
+|---|---|---|
+| [CVM: Informe Diário](https://dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/DADOS/) | cota, PL, captação e resgate por classe e dia | ZIP mensal, CSV `;` latin1 |
+| [CVM: Cadastro](https://dados.cvm.gov.br/dados/FI/CAD/DADOS/) | nome, classificação e benchmark das classes | ZIP, CSV `;` latin1 |
+| [BCB SGS 12](https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados?formato=json&dataInicial=01/10/2026&dataFinal=31/10/2026) | CDI diário (% a.d.) | API JSON |
+
+Detalhes e armadilhas de cada fonte em [docs/fontes.md](docs/fontes.md).
+
+## Estrutura do repositório
+```
+notebooks/
+  bronze/   ingestão das fontes para Delta
+  silver/   limpeza e tipagem
+  gold/     métricas de negócio
+docs/       diagramas, ERD, decisões, plano
+```
+
+## Como rodar
+> Será completado ao fim de cada fase.
+
+1. Workspace Databricks com Unity Catalog (funciona no Free Edition).
+2. Criar catálogo, schemas e Volume (notebook de setup em `notebooks/bronze`).
+3. Rodar os notebooks da Bronze, depois Silver e Gold, ou o job do Workflows.
+
+## Stack
+Databricks · PySpark · Delta Lake · Unity Catalog · Databricks Workflows · Databricks SQL
+
+## Aprendizados
+> Preenchido ao longo do projeto.
+
+## Autor
+Arthur: [GitHub](https://github.com/arthurgvv)
