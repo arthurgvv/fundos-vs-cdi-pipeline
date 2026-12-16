@@ -54,3 +54,24 @@ do que gravar dado errado em silêncio.
 **Por quê:** cerca de 1,6 milhão de linhas é suficiente para métricas com sentido (volatilidade, drawdown)
 e é leve para o compute gratuito ou serverless. O código recebe os meses como parâmetro, então ampliar
 depois é só configuração.
+
+## D11. Silver com recarga completa, não incremental
+Cada execução relê a Bronze inteira e sobrescreve a tabela.
+**Por quê:** com cerca de 1,6 milhão de linhas, a recarga leva segundos e é idempotente por definição. O incremental (`MERGE`)
+traria complexidade sem ganho nesta escala. É a primeira coisa a mudar se o histórico crescer para anos.
+
+## D12. `id_subclasse` nulo vira `''`
+**Por quê:** a coluna faz parte da chave, e chave com `NULL` engana. `COUNT(DISTINCT cnpj, id_subclasse, data)` ignora
+as linhas com nulo e mostrou 62 mil "chaves" para 1,56 milhão de linhas. Com `''`, toda linha tem chave completa.
+
+## D13. Remover cota nula, zerada ou negativa; manter PL negativo
+Sem cota positiva não existe rentabilidade (divisão por zero ou sinal invertido), então essas linhas saem:
+2.492 zeradas e 1.869 negativas. PL negativo é um dado real (comum em FIDC), então fica.
+
+## D14. Desempate explícito na deduplicação do cadastro
+Para 12 CNPJs com mais de um registro: 1) não cancelado, 2) situação mais recente, 3) maior `ID_Registro_Classe`.
+**Por quê:** `dropDuplicates` escolhe uma linha qualquer. Uma regra explícita torna o resultado reproduzível e explicável.
+
+## D15. Unidade no nome da coluna do CDI
+`taxa_dia_pct` (0.051660) e `taxa_dia` (0.00051660).
+**Por quê:** confundir % com fração multiplica o CDI acumulado por 100. Com a unidade no nome, o erro fica visível.
