@@ -1,7 +1,6 @@
 # Modelo de dados (ERD)
 
-> Versão inicial. A Bronze está fechada; Silver e Gold são a proposta atual e serão revisadas
-> quando chegarmos nessas fases.
+> Bronze e Silver estão implementadas e validadas. A Gold ainda é uma proposta e será revisada na fase dela.
 
 ## Bronze: espelho da fonte
 
@@ -42,36 +41,59 @@ erDiagram
     }
 ```
 
-## Silver e Gold: proposta
+## Silver: limpa, tipada, uma linha por chave
+
+Todas as tabelas carregam a linhagem (`_source_file`, `_ingestion_ts` da Bronze) e `_silver_ts`.
+A ligação com o CDI é por data (`dt_comptc = data`), e não por chave estrangeira: fim de semana tem cota em alguns fundos, mas não tem CDI.
 
 ```mermaid
 erDiagram
-    SILVER_CLASSE_FUNDO ||--o{ SILVER_COTA_DIARIA : "cnpj_classe"
-    SILVER_COTA_DIARIA }o--|| SILVER_CDI_DIARIO : "data = dt_comptc"
-    SILVER_CLASSE_FUNDO ||--o{ GOLD_FUNDO_DESEMPENHO : "cnpj_classe"
+    SILVER_CLASSE_FUNDO ||--o{ SILVER_COTA_DIARIA : "cnpj_classe (14 dígitos)"
+    SILVER_COTA_DIARIA }o..o| SILVER_CDI_DIARIO : "dt_comptc = data"
 
-    SILVER_CLASSE_FUNDO {
-        string cnpj_classe PK
-        string denominacao_social
-        string tipo_classe
-        string classificacao
-        string indicador_desempenho
-        string situacao
-    }
     SILVER_COTA_DIARIA {
-        string cnpj_classe PK
-        string id_subclasse PK "vazio = classe sem subclasse"
+        string cnpj_classe PK "só dígitos"
+        string id_subclasse PK "'' = sem subclasse"
         date dt_comptc PK
-        decimal vl_quota "maior que 0"
-        decimal vl_patrim_liq
+        string tp_fundo_classe
+        decimal vl_quota "DECIMAL(27,12), maior que 0"
+        decimal vl_total "DECIMAL(20,2)"
+        decimal vl_patrim_liq "pode ser negativo"
         decimal captc_dia
         decimal resg_dia
         int nr_cotst
     }
-    SILVER_CDI_DIARIO {
-        date data PK
-        decimal taxa_dia "fração ao dia: 0.00050788"
+    SILVER_CLASSE_FUNDO {
+        string cnpj_classe PK "só dígitos"
+        int id_registro_classe
+        int id_registro_fundo
+        string denominacao_social
+        string tipo_classe
+        string classificacao
+        string classificacao_anbima
+        string indicador_desempenho "benchmark declarado"
+        string situacao
+        date dt_inicio_situacao
+        date dt_inicio
+        string forma_condominio
+        string exclusivo
+        string publico_alvo
+        decimal patrimonio_liquido
+        date dt_patrimonio_liquido
     }
+    SILVER_CDI_DIARIO {
+        date data PK "só dias úteis"
+        decimal taxa_dia_pct "% ao dia: 0.051660"
+        decimal taxa_dia "fração ao dia: 0.00051660"
+    }
+```
+
+## Gold: proposta
+
+```mermaid
+erDiagram
+    SILVER_CLASSE_FUNDO ||--o{ GOLD_FUNDO_DESEMPENHO : "cnpj_classe"
+
     GOLD_FUNDO_DESEMPENHO {
         string cnpj_classe PK
         string id_subclasse PK
