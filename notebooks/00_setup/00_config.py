@@ -1,0 +1,48 @@
+# Databricks notebook source
+# MAGIC %md
+# MAGIC # Configuração compartilhada
+# MAGIC Nomes de catálogo, schemas, Volume e tabelas em **um único lugar**.
+# MAGIC Os outros notebooks carregam este com `%run ../00_setup/00_config`.
+
+# COMMAND ----------
+
+import os  # lista e verifica arquivos no Volume
+
+# ---------- Unity Catalog ----------
+CATALOGO = "workspace"  # catálogo padrão do workspace
+SCHEMA_LANDING = "fundos_landing"  # schema que guarda o Volume de arquivos brutos
+SCHEMA_BRONZE = "fundos_bronze"  # schema das tabelas Bronze
+SCHEMA_SILVER = "fundos_silver"  # schema das tabelas Silver
+SCHEMA_GOLD = "fundos_gold"  # schema das tabelas Gold
+VOLUME_RAW = "raw"  # nome do Volume dos arquivos brutos
+
+# ---------- Caminhos no Volume (landing) ----------
+CAMINHO_RAW = f"/Volumes/{CATALOGO}/{SCHEMA_LANDING}/{VOLUME_RAW}"  # raiz do Volume
+PASTA_INF_DIARIO = f"{CAMINHO_RAW}/inf_diario"  # inf_diario_fi_AAAAMM.csv (um por mês)
+PASTA_CADASTRO = f"{CAMINHO_RAW}/cadastro"  # registro_classe.csv (retrato completo)
+PASTA_CDI = f"{CAMINHO_RAW}/cdi"  # cdi_AAAAMMDD_AAAAMMDD.json (resposta crua da API)
+
+# ---------- Tabelas Bronze ----------
+TABELA_INF_DIARIO = f"{CATALOGO}.{SCHEMA_BRONZE}.inf_diario_fi"  # cotas diárias, cópia fiel da CVM
+TABELA_REGISTRO_CLASSE = f"{CATALOGO}.{SCHEMA_BRONZE}.registro_classe"  # cadastro das classes
+TABELA_CDI = f"{CATALOGO}.{SCHEMA_BRONZE}.cdi_diario"  # CDI diário do BCB
+
+# ---------- Contratos de layout (colunas esperadas de cada fonte) ----------
+COLUNAS_INF_DIARIO = [  # layout pós-Resolução CVM 175; se a CVM mudar, a ingestão para e avisa
+    "TP_FUNDO_CLASSE", "CNPJ_FUNDO_CLASSE", "ID_SUBCLASSE", "DT_COMPTC", "VL_TOTAL",
+    "VL_QUOTA", "VL_PATRIM_LIQ", "CAPTC_DIA", "RESG_DIA", "NR_COTST",
+]
+COLUNAS_REGISTRO_CLASSE = ["CNPJ_Classe", "Denominacao_Social", "Situacao"]  # mínimo que a Silver vai usar
+COLUNAS_CDI = ["data", "valor"]  # formato da resposta da API do BCB
+
+# COMMAND ----------
+
+
+def listar_arquivos(pasta, extensao):
+    """Lista, em ordem alfabética, os arquivos de `pasta` que terminam com `extensao`."""
+    if not os.path.isdir(pasta):  # a pasta precisa existir no Volume
+        raise FileNotFoundError(f"Pasta não encontrada: {pasta}")  # falha clara para o job
+    nomes = sorted(n for n in os.listdir(pasta) if n.endswith(extensao))  # só os arquivos do tipo certo
+    if not nomes:  # pasta vazia não é normal
+        raise FileNotFoundError(f"Nenhum arquivo {extensao} em {pasta}")  # falha clara
+    return nomes  # ex.: ["inf_diario_fi_202609.csv", "inf_diario_fi_202610.csv"]
