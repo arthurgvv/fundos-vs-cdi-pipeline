@@ -17,8 +17,9 @@
 
 # COMMAND ----------
 
-from pyspark.sql import Window  # janela para escolher 1 linha por chave
-from pyspark.sql import functions as F  # funções do Spark (row_number, current_timestamp)
+from pyspark.sql import functions as F  # funções do Spark (current_timestamp, length)
+
+from fundos_utils import manter_primeira_por_chave  # deduplicação com teste unitário (src/)
 
 # COMMAND ----------
 
@@ -45,6 +46,27 @@ df_tipado = df_bronze.selectExpr(  # cada linha abaixo é uma expressão SQL: co
 
 # COMMAND ----------
 
+# MAGIC %md ### Conversões que falharam em silêncio
+# MAGIC `try_cast` transforma valor inválido em `NULL` sem erro. Aqui contamos quantos valores **existiam** na Bronze
+# MAGIC e **sumiram** na conversão (ex.: se a CVM trocar o separador decimal para vírgula). Tem que ser 0.
+
+# COMMAND ----------
+
+falhas = df_bronze.selectExpr(  # uma passada: para cada coluna, conta "tinha valor e a conversão deu NULL"
+    "sum(CASE WHEN DT_COMPTC IS NOT NULL AND try_to_date(DT_COMPTC, 'yyyy-MM-dd') IS NULL THEN 1 ELSE 0 END) AS dt_comptc",
+    "sum(CASE WHEN VL_QUOTA IS NOT NULL AND try_cast(VL_QUOTA AS DECIMAL(27,12)) IS NULL THEN 1 ELSE 0 END) AS vl_quota",
+    "sum(CASE WHEN VL_TOTAL IS NOT NULL AND try_cast(VL_TOTAL AS DECIMAL(20,2)) IS NULL THEN 1 ELSE 0 END) AS vl_total",
+    "sum(CASE WHEN VL_PATRIM_LIQ IS NOT NULL AND try_cast(VL_PATRIM_LIQ AS DECIMAL(20,2)) IS NULL THEN 1 ELSE 0 END) AS vl_patrim_liq",
+    "sum(CASE WHEN CAPTC_DIA IS NOT NULL AND try_cast(CAPTC_DIA AS DECIMAL(20,2)) IS NULL THEN 1 ELSE 0 END) AS captc_dia",
+    "sum(CASE WHEN RESG_DIA IS NOT NULL AND try_cast(RESG_DIA AS DECIMAL(20,2)) IS NULL THEN 1 ELSE 0 END) AS resg_dia",
+    "sum(CASE WHEN NR_COTST IS NOT NULL AND try_cast(NR_COTST AS INT) IS NULL THEN 1 ELSE 0 END) AS nr_cotst",
+).first().asDict()  # vira um dicionário {coluna: falhas}
+
+colunas_com_falha = {coluna: qtd for coluna, qtd in falhas.items() if qtd}  # só as colunas que tiveram falha
+checar(not colunas_com_falha, f"nenhuma conversão de tipo falhou em silêncio {colunas_com_falha or ''}")  # formato da fonte mudou?
+
+# COMMAND ----------
+
 # MAGIC %md ## 2. Limpeza: só cotas válidas
 
 # COMMAND ----------
@@ -58,6 +80,8 @@ qtd_valido = df_valido.count()  # total depois da limpeza
 
 print(f"Bronze: {qtd_bronze} | removidas: cota nula={qtd_cota_nula}, cota <= 0={qtd_cota_zero_neg} | válidas: {qtd_valido}")  # resumo da limpeza
 checar(qtd_valido == qtd_bronze - qtd_cota_nula - qtd_cota_zero_neg, "Bronze - removidas = válidas (nada sumiu sem explicação)")  # reconciliação da limpeza
+fracao_removida = 1 - qtd_valido / qtd_bronze  # parte da Bronze descartada pela limpeza (hoje ~0,3%)
+checar(fracao_removida <= REMOCAO_MAXIMA_SILVER, f"limpeza removeu {fracao_removida:.2%} (máximo {REMOCAO_MAXIMA_SILVER:.0%})")  # muito acima = fonte mudou
 
 # COMMAND ----------
 
@@ -65,16 +89,11 @@ checar(qtd_valido == qtd_bronze - qtd_cota_nula - qtd_cota_zero_neg, "Bronze - r
 
 # COMMAND ----------
 
-janela = Window.partitionBy(  # um grupo por chave de negócio
-    df_valido.cnpj_classe, df_valido.id_subclasse, df_valido.dt_comptc
-).orderBy(df_valido._ingestion_ts.desc(), df_valido._source_file.desc())  # carga mais recente primeiro (desempate pelo arquivo)
-
-df_silver = (
-    df_valido.withColumn("ordem", F.row_number().over(janela))  # numera as linhas de cada chave: 1, 2, 3...
-    .filter(F.expr("ordem = 1"))  # fica só a primeira (a mais recente)
-    .drop("ordem")  # a coluna auxiliar não vai para a tabela
-    .withColumn("_silver_ts", F.current_timestamp())  # momento do processamento na Silver
-)
+df_silver = manter_primeira_por_chave(  # 1 linha por chave de negócio
+    df_valido,
+    ["cnpj_classe", "id_subclasse", "dt_comptc"],  # a chave
+    [df_valido._ingestion_ts.desc(), df_valido._source_file.desc()],  # carga mais recente primeiro (desempate pelo arquivo)
+).withColumn("_silver_ts", F.current_timestamp())  # momento do processamento na Silver
 
 # COMMAND ----------
 

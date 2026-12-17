@@ -16,8 +16,10 @@
 
 # COMMAND ----------
 
-from pyspark.sql import Window  # janela para escolher 1 linha por dia
+from pyspark.sql import Window  # janela para comparar cada data com a anterior
 from pyspark.sql import functions as F  # funções do Spark
+
+from fundos_utils import manter_primeira_por_chave  # deduplicação com teste unitário (src/)
 
 # COMMAND ----------
 
@@ -31,16 +33,11 @@ df_tipado = df_bronze.selectExpr(  # expressões SQL: converte e renomeia
     "_ingestion_ts",  # linhagem
 )
 
-janela = Window.partitionBy(df_tipado.data).orderBy(  # um grupo por dia
-    df_tipado._ingestion_ts.desc(), df_tipado._source_file.desc()  # carga mais recente primeiro
-)
-
-df_silver = (
-    df_tipado.withColumn("ordem", F.row_number().over(janela))  # numera as linhas de cada dia
-    .filter(F.expr("ordem = 1"))  # fica a mais recente
-    .drop("ordem")  # remove a coluna auxiliar
-    .withColumn("_silver_ts", F.current_timestamp())  # momento do processamento na Silver
-)
+df_silver = manter_primeira_por_chave(  # 1 linha por dia
+    df_tipado,
+    ["data"],  # a chave
+    [df_tipado._ingestion_ts.desc(), df_tipado._source_file.desc()],  # carga mais recente primeiro
+).withColumn("_silver_ts", F.current_timestamp())  # momento do processamento na Silver
 
 (
     df_silver.write.format("delta")  # grava em Delta
@@ -67,6 +64,14 @@ checar(  # faixa plausível: positiva e abaixo do limite configurado
     f"taxa_dia entre 0 e {TAXA_CDI_MAXIMA_DIA}",
 )
 checar(df_check.filter(F.dayofweek(df_check.data).isin(1, 7)).count() == 0, "nenhum CDI em sábado ou domingo")  # só dias úteis
+
+janela_datas = Window.orderBy(df_check.data)  # todas as datas em ordem (tabela pequena: ~1 linha por dia útil)
+df_intervalos = df_check.withColumn("dias_desde_anterior", F.datediff(df_check.data, F.lag(df_check.data).over(janela_datas)))  # distância até a data anterior
+maior_intervalo = df_intervalos.agg(F.max(df_intervalos.dias_desde_anterior)).first()[0]  # maior buraco na série
+checar(  # sexta → terça (feriado na segunda) = 4 dias; acima do limite = dias úteis faltando no arquivo
+    maior_intervalo <= INTERVALO_MAXIMO_CDI_DIAS,
+    f"série do CDI sem dias faltando (maior intervalo: {maior_intervalo} dias, máximo {INTERVALO_MAXIMO_CDI_DIAS})",
+)
 
 # COMMAND ----------
 

@@ -18,8 +18,11 @@
 
 # COMMAND ----------
 
-from pyspark.sql import Window  # janela para escolher 1 linha por CNPJ
 from pyspark.sql import functions as F  # funções do Spark
+
+from fundos_utils import manter_primeira_por_chave  # deduplicação com teste unitário (src/)
+
+SITUACOES_CONHECIDAS = ["Em Funcionamento Normal", "Fase Pré-Operacional", "Em Liquidação", "Cancelado"]  # valores vistos em 12/2026
 
 # COMMAND ----------
 
@@ -56,20 +59,17 @@ df_tipado = df_bronze.selectExpr(  # expressões SQL: converte, limpa e renomeia
 
 # COMMAND ----------
 
-janela = Window.partitionBy(df_tipado.cnpj_classe).orderBy(  # um grupo por CNPJ, ordenado pela regra de desempate
-    (df_tipado.situacao == "Cancelado").asc_nulls_last(),  # False (não cancelada) antes de True (cancelada); situação nula por último
-    df_tipado.dt_inicio_situacao.desc_nulls_last(),  # situação mais recente primeiro
-    df_tipado.id_registro_classe.desc_nulls_last(),  # registro mais novo primeiro
-)
-
 qtd_bronze = df_tipado.count()  # linhas antes da deduplicação
 
-df_silver = (
-    df_tipado.withColumn("ordem", F.row_number().over(janela))  # numera as linhas de cada CNPJ
-    .filter(F.expr("ordem = 1"))  # fica a melhor linha de cada CNPJ
-    .drop("ordem")  # remove a coluna auxiliar
-    .withColumn("_silver_ts", F.current_timestamp())  # momento do processamento na Silver
-)
+df_silver = manter_primeira_por_chave(  # 1 linha por CNPJ, pela regra de desempate D14
+    df_tipado,
+    ["cnpj_classe"],  # a chave
+    [
+        (df_tipado.situacao == "Cancelado").asc_nulls_last(),  # False (não cancelada) antes de True (cancelada); situação nula por último
+        df_tipado.dt_inicio_situacao.desc_nulls_last(),  # situação mais recente primeiro
+        df_tipado.id_registro_classe.desc_nulls_last(),  # registro mais novo primeiro
+    ],
+).withColumn("_silver_ts", F.current_timestamp())  # momento do processamento na Silver
 
 # COMMAND ----------
 
@@ -101,6 +101,21 @@ checar(qtd_silver > 0, f"classe_fundo tem linhas ({qtd_silver})")  # não pode e
 checar(qtd_silver == df_check.select(df_check.cnpj_classe).distinct().count(), "cnpj_classe é único")  # 1 linha por CNPJ
 checar(qtd_silver == qtd_cnpjs_bronze, "nenhum CNPJ da Bronze se perdeu na deduplicação")  # reconciliação
 checar(df_check.filter(F.length(df_check.cnpj_classe) != 14).count() == 0, "todo CNPJ tem 14 dígitos")  # padronização
+checar(df_check.filter(df_check.denominacao_social.isNull()).count() == 0, "toda classe tem nome")  # o dashboard mostra o nome
+
+falhas_datas = df_bronze.selectExpr(  # datas e números que existiam na Bronze e viraram NULL na conversão
+    "sum(CASE WHEN Data_Inicio_Situacao IS NOT NULL AND try_to_date(Data_Inicio_Situacao, 'yyyy-MM-dd') IS NULL THEN 1 ELSE 0 END)",
+    "sum(CASE WHEN Data_Inicio IS NOT NULL AND try_to_date(Data_Inicio, 'yyyy-MM-dd') IS NULL THEN 1 ELSE 0 END)",
+    "sum(CASE WHEN Patrimonio_Liquido IS NOT NULL AND try_cast(Patrimonio_Liquido AS DECIMAL(20,2)) IS NULL THEN 1 ELSE 0 END)",
+).first()  # uma linha com as três contagens
+avisar(sum(falhas_datas) == 0, f"conversões do cadastro sem falha (datas/PL: {list(falhas_datas)})")  # AVISO: campos secundários
+
+situacoes_novas = [  # valores de situação que ainda não conhecemos (a regra de desempate depende de "Cancelado")
+    linha.situacao
+    for linha in df_check.select(df_check.situacao).distinct().collect()  # situações presentes hoje
+    if linha.situacao not in SITUACOES_CONHECIDAS  # fora da lista conhecida
+]
+avisar(not situacoes_novas, f"todas as situações são conhecidas {situacoes_novas or ''}")  # AVISO: revisar a regra se aparecer valor novo
 
 # COMMAND ----------
 
