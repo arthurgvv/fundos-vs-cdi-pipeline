@@ -39,6 +39,7 @@ TABELA_GOLD_DESEMPENHO = f"{CATALOGO}.{SCHEMA_GOLD}.fundo_desempenho"  # 1 linha
 DIAS_UTEIS_ANO = 252  # convenção brasileira para anualizar volatilidade
 LIMITE_RETORNO_DIA_SUSPEITO = 0.5  # retorno diário acima de ±50% = erro de dado ou reset de cota
 BENCHMARK_CDI = "DI de um dia"  # valor de indicador_desempenho que significa "promete CDI"
+PUBLICO_VAREJO = "Público Geral"  # publico_alvo dos fundos que qualquer investidor pode comprar
 
 # ---------- Limites das checagens de qualidade ----------
 COBERTURA_MINIMA_CADASTRO = 0.95  # pelo menos 95% das classes com cota precisam achar par no cadastro

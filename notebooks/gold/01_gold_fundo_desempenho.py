@@ -18,6 +18,9 @@
 # MAGIC | `captacao_liquida` | Σ (captação − resgate) |
 # MAGIC
 # MAGIC **`elegivel`**: o fundo tem cota no período inteiro e nenhum retorno diário acima de ±50%. Só esses entram no ranking.
+# MAGIC
+# MAGIC **`fundo_varejo`**: não exclusivo e aberto ao público geral, ou seja, o que um investidor comum consegue comprar.
+# MAGIC Quase metade dos elegíveis é de fundos exclusivos (1 cotista), que dominam o topo do ranking com retornos e riscos extremos.
 
 # COMMAND ----------
 
@@ -150,13 +153,20 @@ df_classe_sel = df_classe.select(  # atributos do cadastro que interessam ao das
 )
 
 df_gold = df_comp.join(df_classe_sel, on="cnpj_classe", how="left")  # left: fundo sem cadastro continua na tabela
-df_gold = df_gold.withColumn(  # o fundo promete CDI?
-    "benchmark_cdi", F.coalesce(df_gold.indicador_desempenho == BENCHMARK_CDI, F.lit(False))  # sem cadastro = falso
-).withColumn("_gold_ts", F.current_timestamp())  # momento do processamento
+df_gold = (
+    df_gold.withColumn(  # o fundo promete CDI?
+        "benchmark_cdi", F.coalesce(df_gold.indicador_desempenho == BENCHMARK_CDI, F.lit(False))  # sem cadastro = falso
+    )
+    .withColumn(  # qualquer investidor pode comprar? (não exclusivo e aberto ao público geral)
+        "fundo_varejo",
+        F.coalesce((df_gold.exclusivo == "N") & (df_gold.publico_alvo == PUBLICO_VAREJO), F.lit(False)),  # sem cadastro = falso
+    )
+    .withColumn("_gold_ts", F.current_timestamp())  # momento do processamento
+)
 
 df_gold = df_gold.select(  # ordem das colunas: identificação, período, resposta, métricas, contexto
     "cnpj_classe", "id_subclasse", "denominacao_social", "tp_fundo_classe", "classificacao", "classificacao_anbima",
-    "indicador_desempenho", "benchmark_cdi", "publico_alvo", "exclusivo", "situacao",
+    "indicador_desempenho", "benchmark_cdi", "fundo_varejo", "publico_alvo", "exclusivo", "situacao",
     "dt_inicio", "dt_fim", "dias_com_cota", "dias_cdi", "periodo_completo", "elegivel", "motivo_inelegivel",
     "cota_inicio", "cota_fim", "rentab_periodo", "cdi_periodo", "excesso_cdi", "pct_cdi", "bate_cdi",
     "volatilidade_anual", "max_drawdown", "maior_retorno_abs_dia", "retorno_suspeito",
@@ -208,12 +218,13 @@ checar(abs(cdi_gold - cdi_esperado) < 1e-12, f"CDI da janela confere com o cálc
 
 # COMMAND ----------
 
-display(  # entre os elegíveis: geral e por promessa de benchmark
-    df_eleg.groupBy(df_eleg.benchmark_cdi)  # promete CDI vs não promete
+display(  # entre os elegíveis: por tipo de investidor e por promessa de benchmark
+    df_eleg.groupBy(df_eleg.fundo_varejo, df_eleg.benchmark_cdi)  # varejo vs não; promete CDI vs não promete
     .agg(
         F.count("*").alias("fundos"),  # quantos fundos
         F.sum(df_eleg.bate_cdi.cast("int")).alias("batem_cdi"),  # quantos bateram
         F.round(F.avg(df_eleg.bate_cdi.cast("int")) * 100, 1).alias("pct_que_bate"),  # % que bateu
         F.round(F.expr("percentile(pct_cdi, 0.5)") * 100, 1).alias("mediana_pct_cdi"),  # fundo típico rende X% do CDI
     )
+    .orderBy("fundo_varejo", "benchmark_cdi")  # ordem fixa para leitura
 )
