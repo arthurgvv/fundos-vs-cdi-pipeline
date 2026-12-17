@@ -30,8 +30,13 @@
 
 import math  # raiz quadrada de 252 para anualizar a volatilidade
 
-from pyspark.sql import Window  # janelas: lag (cota anterior) e máximo acumulado (pico)
 from pyspark.sql import functions as F  # funções do Spark
+
+from fundos_utils import (  # contas da Gold, com testes unitários em tests/test_fundos_utils.py
+    adicionar_metricas_diarias,
+    calcular_cdi_periodo,
+    comparar_com_cdi,
+)
 
 # COMMAND ----------
 
@@ -57,20 +62,7 @@ print(f"Janela de análise: {DT_INI_JANELA} a {DT_FIM_JANELA}")  # registra no l
 
 # COMMAND ----------
 
-janela_fundo = Window.partitionBy(df_cota.cnpj_classe, df_cota.id_subclasse).orderBy(df_cota.dt_comptc)  # cada fundo em ordem de data
-janela_ate_hoje = janela_fundo.rowsBetween(Window.unboundedPreceding, Window.currentRow)  # do primeiro dia até o dia atual
-
-df_diario = (
-    df_cota.withColumn("cota", df_cota.vl_quota.cast("double"))  # double para estatística (desvio padrão, log)
-    .withColumn("cota_anterior", F.lag(df_cota.vl_quota.cast("double")).over(janela_fundo))  # cota do dia anterior do mesmo fundo
-    .withColumn("pico", F.max(df_cota.vl_quota.cast("double")).over(janela_ate_hoje))  # maior cota já vista até o dia
-)
-
-df_diario = (
-    df_diario.withColumn("retorno_dia", df_diario.cota / df_diario.cota_anterior - 1)  # retorno do dia (nulo no primeiro dia)
-    .withColumn("drawdown_dia", df_diario.cota / df_diario.pico - 1)  # quanto está abaixo do pico (0 = no topo)
-    .withColumn("captacao_liquida_dia", df_diario.captc_dia - df_diario.resg_dia)  # entrada menos saída de dinheiro
-)
+df_diario = adicionar_metricas_diarias(df_cota)  # cota (double), retorno_dia, drawdown_dia, captacao_liquida_dia
 
 # COMMAND ----------
 
@@ -102,18 +94,7 @@ df_fundo = df_diario.groupBy(df_diario.cnpj_classe, df_diario.id_subclasse).agg(
 
 df_periodos = df_fundo.select(df_fundo.dt_inicio, df_fundo.dt_fim).distinct()  # combinações únicas de início e fim
 
-df_cdi_periodo = (
-    df_periodos.join(  # junta cada período com os dias de CDI dentro dele
-        df_cdi,
-        (df_cdi.data >= df_periodos.dt_inicio) & (df_cdi.data < df_periodos.dt_fim),  # do início até a véspera do fim
-        "left",  # período de 1 dia não tem CDI: fica com nulo
-    )
-    .groupBy(df_periodos.dt_inicio, df_periodos.dt_fim)  # um grupo por período
-    .agg(
-        (F.exp(F.sum(F.log1p(df_cdi.taxa_dia.cast("double")))) - 1).alias("cdi_periodo"),  # ∏(1 + taxa) − 1
-        F.count(df_cdi.data).alias("dias_cdi"),  # dias úteis de CDI no período
-    )
-)
+df_cdi_periodo = calcular_cdi_periodo(df_periodos, df_cdi)  # cdi_periodo e dias_cdi de cada período
 
 # COMMAND ----------
 
@@ -123,22 +104,8 @@ df_cdi_periodo = (
 
 df_comp = df_fundo.join(df_cdi_periodo, on=["dt_inicio", "dt_fim"], how="left")  # cada fundo recebe o CDI do seu período
 
-df_comp = (
-    df_comp.withColumn("rentab_periodo", df_comp.cota_fim / df_comp.cota_inicio - 1)  # rentabilidade do fundo no período
-    .withColumn("periodo_completo", (df_comp.dt_inicio == F.lit(DT_INI_JANELA)) & (df_comp.dt_fim == F.lit(DT_FIM_JANELA)))  # cobre a janela toda
-    .withColumn("retorno_suspeito", df_comp.maior_retorno_abs_dia > LIMITE_RETORNO_DIA_SUSPEITO)  # algum dia acima de ±50%
-)
-
-df_comp = (
-    df_comp.withColumn("excesso_cdi", df_comp.rentab_periodo - df_comp.cdi_periodo)  # quanto rendeu acima (ou abaixo) do CDI
-    .withColumn("pct_cdi", F.when(df_comp.cdi_periodo > 0, df_comp.rentab_periodo / df_comp.cdi_periodo))  # % do CDI (nulo se não há CDI)
-    .withColumn("bate_cdi", df_comp.rentab_periodo > df_comp.cdi_periodo)  # a resposta: bateu o CDI?
-    .withColumn("elegivel", df_comp.periodo_completo & ~F.coalesce(df_comp.retorno_suspeito, F.lit(False)))  # entra no ranking?
-    .withColumn(  # motivo de não ser elegível, para transparência
-        "motivo_inelegivel",
-        F.when(~df_comp.periodo_completo, F.lit("período incompleto"))  # abriu ou fechou no meio da janela
-        .when(df_comp.retorno_suspeito, F.lit("retorno diário acima de ±50%")),  # erro de dado ou reset de cota
-    )
+df_comp = comparar_com_cdi(  # rentab_periodo, excesso_cdi, pct_cdi, bate_cdi, elegivel, motivo_inelegivel
+    df_comp, DT_INI_JANELA, DT_FIM_JANELA, LIMITE_RETORNO_DIA_SUSPEITO
 )
 
 df_classe_sel = df_classe.select(  # atributos do cadastro que interessam ao dashboard
@@ -211,6 +178,27 @@ cdi_janela = df_cdi.filter((df_cdi.data >= F.lit(DT_INI_JANELA)) & (df_cdi.data 
 cdi_esperado = cdi_janela.agg(F.exp(F.sum(F.log1p(cdi_janela.taxa_dia.cast("double")))) - 1).first()[0]  # acumulado independente
 cdi_gold = df_eleg.select(df_eleg.cdi_periodo).first()[0]  # o que a Gold gravou
 checar(abs(cdi_gold - cdi_esperado) < 1e-12, f"CDI da janela confere com o cálculo independente ({cdi_gold:.4%})")  # reconciliação do CDI
+
+# O CDI precisa cobrir a janela inteira. Se o arquivo do BCB parar antes, o CDI acumulado fica menor
+# e quase todo fundo passa a "bater o CDI": a resposta sai errada sem nenhum erro.
+cobertura_cdi = df_cdi.agg(F.min(df_cdi.data).alias("ini"), F.max(df_cdi.data).alias("fim")).first()  # primeiro e último dia de CDI
+checar(cobertura_cdi.ini <= DT_INI_JANELA, f"CDI começa até o início da janela ({cobertura_cdi.ini} <= {DT_INI_JANELA})")  # sem buraco no começo
+checar(  # o último CDI usado é o da véspera de DT_FIM: tolera fim de semana + feriado
+    (DT_FIM_JANELA - cobertura_cdi.fim).days <= INTERVALO_MAXIMO_CDI_DIAS - 1,
+    f"CDI vai até o fim da janela (último CDI {cobertura_cdi.fim}, fim da janela {DT_FIM_JANELA})",
+)
+
+dias_cdi_eleg = df_eleg.select(df_eleg.dias_cdi).first()[0]  # dias úteis de CDI usados pelos elegíveis
+cdi_anual = (1 + cdi_gold) ** (DIAS_UTEIS_ANO / dias_cdi_eleg) - 1  # CDI do período levado para 1 ano (252 dias úteis)
+checar(CDI_ANUAL_MINIMO <= cdi_anual <= CDI_ANUAL_MAXIMO, f"CDI anualizado plausível ({cdi_anual:.2%})")  # pega erro de unidade (% vs fração)
+
+df_di = df_eleg.filter(df_eleg.benchmark_cdi)  # fundos elegíveis que prometem CDI
+mediana_di = df_di.agg(F.expr("percentile(pct_cdi, 0.5)")).first()[0]  # % do CDI do fundo DI típico
+minimo, maximo = MEDIANA_PCT_CDI_FUNDOS_DI  # faixa esperada pelo negócio
+checar(  # teste de sanidade de negócio: fundo DI típico rende perto do CDI (hoje ~90%)
+    minimo <= mediana_di <= maximo,
+    f"fundos que prometem CDI rendem, na mediana, {mediana_di:.1%} do CDI (esperado entre {minimo:.0%} e {maximo:.0%})",
+)
 
 # COMMAND ----------
 
