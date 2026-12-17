@@ -32,7 +32,7 @@
         <mxCell id="bronze" value="&lt;b&gt;Bronze (Delta)&lt;/b&gt;&lt;br&gt;&lt;br&gt;inf_diario_fi&lt;br&gt;registro_classe&lt;br&gt;cdi_diario&lt;br&gt;&lt;br&gt;&lt;i&gt;tudo string +&lt;br&gt;_ingestion_ts&lt;br&gt;_source_file&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
           <mxGeometry x="510" y="160" width="190" height="210" as="geometry" />
         </mxCell>
-        <mxCell id="silver" value="&lt;b&gt;Silver (Delta)&lt;/b&gt;&lt;br&gt;&lt;br&gt;cota_diaria&lt;br&gt;classe_fundo&lt;br&gt;cdi_diario&lt;br&gt;&lt;br&gt;&lt;i&gt;tipagem, dedup,&lt;br&gt;sem cota nula/zero&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e6e6e6;strokeColor=#666666;" vertex="1" parent="1">
+        <mxCell id="silver" value="&lt;b&gt;Silver (Delta)&lt;/b&gt;&lt;br&gt;&lt;br&gt;cota_diaria&lt;br&gt;classe_fundo&lt;br&gt;cdi_diario&lt;br&gt;&lt;br&gt;&lt;i&gt;tipagem, CNPJ só dígitos,&lt;br&gt;1 linha por chave,&lt;br&gt;sem cota nula/zero/negativa&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e6e6e6;strokeColor=#666666;" vertex="1" parent="1">
           <mxGeometry x="740" y="160" width="190" height="210" as="geometry" />
         </mxCell>
         <mxCell id="gold" value="&lt;b&gt;Gold (Delta)&lt;/b&gt;&lt;br&gt;&lt;br&gt;fundo_desempenho&lt;br&gt;&lt;br&gt;&lt;i&gt;rentab. vs CDI,&lt;br&gt;volatilidade,&lt;br&gt;drawdown,&lt;br&gt;captação líquida&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
