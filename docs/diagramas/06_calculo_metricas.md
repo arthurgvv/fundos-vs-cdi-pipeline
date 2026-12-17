@@ -47,6 +47,7 @@ flowchart TB
 | `volatilidade_anual` | `stddev_samp(retorno_dia) × √252` | risco: quanto a cota oscila |
 | `max_drawdown` | `min(cota_t / max(cota até t) − 1)` | pior queda desde um pico; −0,05 = caiu 5% do topo |
 | `captacao_liquida` | `Σ (captc_dia − resg_dia)` | entrou ou saiu dinheiro do fundo |
+| `fundo_varejo` | `exclusivo = 'N'` e `publico_alvo = 'Público Geral'` | o investidor comum consegue comprar |
 
 ## Por que essas escolhas
 - **Produto, e não soma, no CDI:** juros compõem. Somar as taxas diárias subestima o acumulado.

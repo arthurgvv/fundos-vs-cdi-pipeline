@@ -75,3 +75,25 @@ Para 12 CNPJs com mais de um registro: 1) não cancelado, 2) situação mais rec
 ## D15. Unidade no nome da coluna do CDI
 `taxa_dia_pct` (0.051660) e `taxa_dia` (0.00051660).
 **Por quê:** confundir % com fração multiplica o CDI acumulado por 100. Com a unidade no nome, o erro fica visível.
+
+## D16. Gold com grão de 1 linha por fundo na janela inteira
+Uma tabela, com todas as métricas, pronta para o dashboard. Uma visão mensal pode ser adicionada depois, se o dashboard pedir.
+**Por quê:** a pergunta é "quem bateu o CDI no período?". Uma linha por fundo responde direto, sem o consumidor precisar agregar.
+
+## D17. Ranking só entre fundos `elegivel`
+Elegível = tem cota no período inteiro **e** nenhum retorno diário acima de ±50%. Os demais ficam na tabela, com `motivo_inelegivel`.
+**Por quê:** comparar um fundo de 20 dias com um de 61 dias é injusto, porque cada um é medido contra um CDI diferente.
+Retorno de +527 milhões de % num dia é erro de dado ou reset de cota. Excluir sem apagar mantém a transparência.
+
+## D18. CDI acumulado por produto, de `dt_inicio` até a véspera de `dt_fim`
+`exp(Σ ln(1 + taxa_dia)) − 1`. Juros compõem, então somar subestima. A cota do primeiro dia é a base, e o CDI de um dia útil
+rende até o dia seguinte, por isso o CDI do último dia não entra. Uma checagem recalcula o CDI da janela de forma independente.
+
+## D19. Coluna `fundo_varejo`
+Não exclusivo e público-alvo "Público Geral". Quase metade dos elegíveis é de fundos exclusivos (1 cotista), que dominam o topo
+do ranking com retornos e riscos extremos. **Por quê:** a pergunta mais útil é a do investidor comum. A coluna é um filtro e não
+remove nada, então o dashboard pode mostrar as duas visões.
+
+## D20. Volatilidade anualizada com √252 e retornos de todos os dias com cota
+Inclui os feriados em que o fundo informou cota (retorno ≈ 0). **Por quê:** é a série que o próprio fundo publica. O efeito na
+volatilidade é desprezível, e alinhar às datas do CDI esconderia dias reais da cota.

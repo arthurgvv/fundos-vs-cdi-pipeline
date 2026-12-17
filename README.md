@@ -35,6 +35,18 @@ flowchart LR
 Mais detalhes: [diagramas](docs/diagramas/README.md) (componentes, implantação, orquestração, modelo de dados) ·
 [decisões](docs/decisoes.md) · [fontes](docs/fontes.md) · [plano](docs/plano.md)
 
+## Resultado
+
+Janela de 01/09 a 30/11/2026, com **CDI acumulado de 3,10%**. Foram 24.705 fundos comparáveis (cota no período inteiro e sem erro de dado).
+
+| Fundos de varejo (qualquer investidor compra) | Fundos | % que bateu o CDI | Fundo típico entregou |
+|---|---|---|---|
+| **Prometem render o CDI** | 2.203 | **22,9%** | 90,8% do CDI |
+| Outros benchmarks | 2.957 | 29,7% | 61,3% do CDI |
+
+**Menos de 1 em cada 4 fundos de varejo que prometem CDI entregou o CDI.** A diferença é, em grande parte, a taxa de administração.
+Detalhes e cuidados de interpretação em [notebooks/gold/README.md](notebooks/gold/README.md).
+
 ## Fontes
 | Fonte | Conteúdo | Formato |
 |---|---|---|
@@ -61,7 +73,8 @@ docs/       diagramas/ (componentes, implantação, orquestração, ERD), decis�
    Por enquanto isso é manual; o download automático entra na fase de orquestração.
 4. Bronze, na ordem: `01_bronze_inf_diario` → `02_bronze_registro_classe` → `03_bronze_cdi`.
 5. Silver, na ordem: `notebooks/silver/01_silver_cota_diaria` → `02_silver_classe_fundo` → `03_silver_cdi_diario`.
-6. Gold e o job agendado entram nas próximas fases.
+6. Gold: `notebooks/gold/01_gold_fundo_desempenho`.
+7. O job agendado e o dashboard entram nas próximas fases.
 
 ## Stack
 Databricks · PySpark · Delta Lake · Unity Catalog · Databricks Workflows · Databricks SQL

@@ -1,6 +1,6 @@
 # Modelo de dados (ERD)
 
-> Bronze e Silver estão implementadas e validadas. A Gold ainda é uma proposta e será revisada na fase dela.
+> Bronze, Silver e Gold estão implementadas e validadas.
 
 ## Bronze: espelho da fonte
 
@@ -88,23 +88,40 @@ erDiagram
     }
 ```
 
-## Gold: proposta
+## Gold: desempenho por fundo
+
+1 linha por fundo (`cnpj_classe + id_subclasse`) na janela inteira. O ranking usa só `elegivel = true`.
 
 ```mermaid
 erDiagram
-    SILVER_CLASSE_FUNDO ||--o{ GOLD_FUNDO_DESEMPENHO : "cnpj_classe"
+    SILVER_COTA_DIARIA }o--|| GOLD_FUNDO_DESEMPENHO : "agrega por cnpj_classe + id_subclasse"
+    SILVER_CLASSE_FUNDO |o..o{ GOLD_FUNDO_DESEMPENHO : "left join cnpj_classe"
+    SILVER_CDI_DIARIO }o..o{ GOLD_FUNDO_DESEMPENHO : "acumulado de dt_inicio até a véspera de dt_fim"
 
     GOLD_FUNDO_DESEMPENHO {
         string cnpj_classe PK
         string id_subclasse PK
+        string denominacao_social
+        string classificacao
+        string indicador_desempenho
+        boolean benchmark_cdi "promete CDI"
+        boolean fundo_varejo "não exclusivo, público geral"
         date dt_inicio
         date dt_fim
-        decimal rentab_periodo
-        decimal cdi_periodo
-        decimal pct_cdi
-        decimal volatilidade_anual
-        decimal max_drawdown
+        int dias_com_cota
+        int dias_cdi
+        boolean elegivel "entra no ranking"
+        string motivo_inelegivel
+        double rentab_periodo
+        double cdi_periodo
+        double excesso_cdi
+        double pct_cdi
+        boolean bate_cdi "a resposta"
+        double volatilidade_anual
+        double max_drawdown
+        double maior_retorno_abs_dia
         decimal captacao_liquida
-        boolean bate_cdi
+        decimal pl_final
+        int nr_cotst_final
     }
 ```
