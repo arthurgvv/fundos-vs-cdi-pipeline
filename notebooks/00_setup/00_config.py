@@ -7,6 +7,9 @@
 # COMMAND ----------
 
 import os  # lista e verifica arquivos no Volume
+import sys  # caminho de importação do Python
+
+sys.path.append(os.path.abspath("../../src"))  # pasta src/ do repositório (funções com testes unitários); os notebooks ficam em notebooks/<camada>/
 
 # ---------- Unity Catalog ----------
 CATALOGO = "workspace"  # catálogo padrão do workspace
@@ -44,6 +47,12 @@ PUBLICO_VAREJO = "Público Geral"  # publico_alvo dos fundos que qualquer invest
 # ---------- Limites das checagens de qualidade ----------
 COBERTURA_MINIMA_CADASTRO = 0.95  # pelo menos 95% das classes com cota precisam achar par no cadastro
 TAXA_CDI_MAXIMA_DIA = 0.001  # 0,1% ao dia (~28% ao ano): acima disso o dado está errado
+FRACAO_MINIMA_CADASTRO_NOVO = 0.9  # cadastro novo com menos de 90% das linhas do atual = arquivo truncado: não sobrescreve
+REMOCAO_MAXIMA_SILVER = 0.05  # se a limpeza remover mais de 5% das linhas, algo mudou na fonte
+INTERVALO_MAXIMO_CDI_DIAS = 5  # entre duas datas de CDI cabe no máximo um feriado prolongado; mais que isso = dias faltando
+CDI_ANUAL_MINIMO = 0.02  # CDI anualizado plausível: entre 2%...
+CDI_ANUAL_MAXIMO = 0.30  # ...e 30% ao ano
+MEDIANA_PCT_CDI_FUNDOS_DI = (0.5, 1.5)  # fundos que prometem CDI rendem, tipicamente, entre 50% e 150% do CDI
 
 # ---------- Contratos de layout (colunas esperadas de cada fonte) ----------
 COLUNAS_INF_DIARIO = [  # layout pós-Resolução CVM 175; se a CVM mudar, a ingestão para e avisa
@@ -71,3 +80,11 @@ def checar(condicao, mensagem):
     if not condicao:  # a regra foi violada
         raise ValueError(f"Falha de qualidade: {mensagem}")  # o job para e dispara o alerta
     print(f"OK {mensagem}")  # registra no log que a checagem passou
+
+
+def avisar(condicao, mensagem):
+    """Checagem de nível AVISO: se `condicao` for falsa, registra no log mas NÃO para o job (problema tolerável)."""
+    if not condicao:  # a regra foi violada, mas não compromete o resultado
+        print(f"AVISO {mensagem}")  # fica no log da execução para investigar
+    else:  # a regra passou
+        print(f"OK {mensagem}")  # registra no log que a checagem passou
