@@ -97,3 +97,20 @@ remove nada, então o dashboard pode mostrar as duas visões.
 ## D20. Volatilidade anualizada com √252 e retornos de todos os dias com cota
 Inclui os feriados em que o fundo informou cota (retorno ≈ 0). **Por quê:** é a série que o próprio fundo publica. O efeito na
 volatilidade é desprezível, e alinhar às datas do CDI esconderia dias reais da cota.
+
+## D21. Dois níveis de checagem: ERRO e AVISO
+`checar()` para o job; `avisar()` só registra. ERRO para o que deixaria a resposta errada (chave duplicada, CDI incompleto,
+conversão falhando nos números da cota). AVISO para campos secundários (datas do cadastro, situação nova).
+**Por quê:** parar o job por um campo que não entra na conta gera alarme falso, e o time aprende a ignorar alertas.
+
+## D22. Checagens contra "resposta errada sem erro"
+As mais importantes do projeto: o CDI cobre a janela inteira (CDI atrasado faria quase todo fundo "bater o CDI"), o CDI
+anualizado é plausível (pega % confundido com fração), o fundo DI típico rende perto do CDI (teste de sanidade de negócio)
+e nenhuma conversão de tipo falhou em silêncio (`try_cast` esconde erro de formato).
+
+## D23. Cadastro só é sobrescrito se o arquivo novo tiver ≥ 90% das linhas do atual
+O cadastro é substituído inteiro a cada carga. Um download truncado apagaria o cadastro bom. A checagem roda **antes** da escrita.
+
+## D24. Contas em `src/` com testes unitários
+Deduplicação e métricas da Gold ficam em `src/fundos_utils.py`, testadas com pytest (`tests/`) usando casos de resultado conhecido
+(ex.: 2 dias a 1% = 2,01%, e não 2%). Checagens de dados dizem se **o dado** está certo; testes unitários dizem se **a conta** está certa.

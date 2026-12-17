@@ -56,6 +56,13 @@ Detalhes e cuidados de interpretação em [notebooks/gold/README.md](notebooks/g
 
 Detalhes e armadilhas de cada fonte em [docs/fontes.md](docs/fontes.md).
 
+## Qualidade e testes
+- **15 testes unitários** (pytest) das contas em `src/fundos_utils.py`: deduplicação, retorno diário, drawdown, CDI composto e elegibilidade.
+  Rodam no Databricks por `tests/run_unit_tests`, que será a 1ª tarefa do job.
+- **Checagens de dados em todas as camadas**, com dois níveis: **ERRO** para o job e **AVISO** só registra.
+  As mais importantes protegem contra uma resposta errada sem nenhum erro: CDI incompleto, unidade trocada, conversão silenciosa e cadastro truncado.
+  Lista completa em [docs/diagramas/03_orquestracao.md](docs/diagramas/03_orquestracao.md).
+
 ## Estrutura do repositório
 ```
 notebooks/
@@ -63,6 +70,8 @@ notebooks/
   bronze/   ingestão dos arquivos da landing para Delta
   silver/   limpeza e tipagem
   gold/     métricas de negócio
+src/        funções reutilizáveis (dedup, métricas) com testes unitários
+tests/      pytest + notebook run_unit_tests
 docs/       diagramas/ (componentes, implantação, orquestração, ERD), decisões, fontes, plano
 ```
 
@@ -84,6 +93,7 @@ Databricks · PySpark · Delta Lake · Unity Catalog · Databricks Workflows · 
 
 - **Medir antes de confiar na documentação:** o `cad_fi.csv` parecia o cadastro certo, mas só cobria 5,7% das classes do informe. O `registro_classe.csv` cobre 97,8%.
 - **`COUNT(DISTINCT a, b, c)` ignora linhas com nulo:** isso fez 1,56 milhão de linhas parecerem 62 mil chaves. Por isso a chave da Silver nunca tem nulo.
+- **Git folder com alteração não commitada não troca de branch:** abrir um notebook no Databricks pode acrescentar um cabeçalho de ambiente (`environment_version`). Antes de trocar de branch, confira o que mudou.
 - **Confira os bytes, não a tela:** "GALÁPAGOS" aparecia quebrado no terminal do Windows, mas `hex()` mostrou que o dado estava certo. O problema era só a exibição.
 
 ## Autor
