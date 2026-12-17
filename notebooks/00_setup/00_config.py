@@ -32,6 +32,14 @@ TABELA_SILVER_COTA = f"{CATALOGO}.{SCHEMA_SILVER}.cota_diaria"  # 1 linha por cl
 TABELA_SILVER_CLASSE = f"{CATALOGO}.{SCHEMA_SILVER}.classe_fundo"  # 1 linha por CNPJ de classe
 TABELA_SILVER_CDI = f"{CATALOGO}.{SCHEMA_SILVER}.cdi_diario"  # 1 linha por dia útil, taxa em fração
 
+# ---------- Tabelas Gold ----------
+TABELA_GOLD_DESEMPENHO = f"{CATALOGO}.{SCHEMA_GOLD}.fundo_desempenho"  # 1 linha por fundo: métricas vs CDI
+
+# ---------- Parâmetros das métricas ----------
+DIAS_UTEIS_ANO = 252  # convenção brasileira para anualizar volatilidade
+LIMITE_RETORNO_DIA_SUSPEITO = 0.5  # retorno diário acima de ±50% = erro de dado ou reset de cota
+BENCHMARK_CDI = "DI de um dia"  # valor de indicador_desempenho que significa "promete CDI"
+
 # ---------- Limites das checagens de qualidade ----------
 COBERTURA_MINIMA_CADASTRO = 0.95  # pelo menos 95% das classes com cota precisam achar par no cadastro
 TAXA_CDI_MAXIMA_DIA = 0.001  # 0,1% ao dia (~28% ao ano): acima disso o dado está errado
