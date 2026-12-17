@@ -36,6 +36,7 @@ flowchart LR
     B1 --> S1
     B2 --> S2
     B3 --> S3
+    S1 -.->|checagem de cobertura| S2
     S1 & S2 & S3 --> G1
     G1 --> D
 ```
