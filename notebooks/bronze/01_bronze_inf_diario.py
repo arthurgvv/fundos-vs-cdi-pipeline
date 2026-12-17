@@ -38,6 +38,12 @@ for nome_arquivo in arquivos:  # um arquivo (um mês) por vez
     if colunas_faltando:  # se a CVM mudou o layout...
         raise ValueError(f"{nome_arquivo}: layout mudou, faltam {colunas_faltando}")  # ...para antes de gravar dado errado
 
+    mes_arquivo = nome_arquivo.replace("inf_diario_fi_", "").replace(".csv", "")  # AAAAMM tirado do nome do arquivo
+    prefixo_mes = f"{mes_arquivo[:4]}-{mes_arquivo[4:]}"  # vira AAAA-MM, o começo de DT_COMPTC
+    qtd_fora_do_mes = df_raw.filter(~df_raw.DT_COMPTC.startswith(prefixo_mes)).count()  # linhas de outro mês dentro do arquivo
+    if qtd_fora_do_mes > 0:  # arquivo trocado ou conteúdo errado
+        raise ValueError(f"{nome_arquivo}: {qtd_fora_do_mes} linhas com DT_COMPTC fora de {prefixo_mes}")  # para antes de gravar
+
     df_bronze = (
         df_raw.selectExpr("*", "_metadata.file_name AS _source_file")  # coluna oculta do Spark com o nome do arquivo de origem
         .withColumn("_ingestion_ts", F.current_timestamp())  # momento da carga

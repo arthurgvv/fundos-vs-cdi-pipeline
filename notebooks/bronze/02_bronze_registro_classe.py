@@ -41,6 +41,17 @@ colunas_faltando = set(COLUNAS_REGISTRO_CLASSE) - set(df_raw.columns)  # contrat
 if colunas_faltando:  # se faltar coluna essencial...
     raise ValueError(f"{nome_arquivo}: layout mudou, faltam {colunas_faltando}")  # ...para o pipeline
 
+qtd_origem = df_raw.count()  # linhas no CSV novo
+
+if spark.catalog.tableExists(TABELA_REGISTRO_CLASSE):  # já existe um cadastro carregado?
+    qtd_atual = spark.table(TABELA_REGISTRO_CLASSE).count()  # linhas do cadastro atual
+    if qtd_origem < qtd_atual * FRACAO_MINIMA_CADASTRO_NOVO:  # o novo encolheu demais: arquivo truncado ou incompleto
+        raise ValueError(  # para ANTES de sobrescrever, preservando o cadastro bom
+            f"{nome_arquivo}: arquivo novo tem {qtd_origem} linhas, o atual tem {qtd_atual}. "
+            f"Menos de {FRACAO_MINIMA_CADASTRO_NOVO:.0%}: possível arquivo truncado, cadastro atual mantido."
+        )
+    print(f"OK cadastro novo ({qtd_origem}) tem pelo menos {FRACAO_MINIMA_CADASTRO_NOVO:.0%} do atual ({qtd_atual})")  # registra
+
 df_bronze = (
     df_raw.selectExpr("*", "_metadata.file_name AS _source_file")  # nome do arquivo de origem
     .withColumn("_ingestion_ts", F.current_timestamp())  # momento da carga
@@ -55,7 +66,6 @@ df_bronze = (
 
 # COMMAND ----------
 
-qtd_origem = df_raw.count()  # linhas no CSV
 qtd_tabela = spark.table(TABELA_REGISTRO_CLASSE).count()  # linhas na tabela
 if qtd_origem == 0 or qtd_origem != qtd_tabela:  # checagem: nada vazio, nada perdido
     raise ValueError(f"{nome_arquivo}: origem={qtd_origem} tabela={qtd_tabela}")  # falha o job
