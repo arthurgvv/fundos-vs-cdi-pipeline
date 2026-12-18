@@ -102,26 +102,36 @@ erDiagram
         string cnpj_classe PK
         string id_subclasse PK
         string denominacao_social
+        string tp_fundo_classe
         string classificacao
+        string classificacao_anbima
         string indicador_desempenho
         boolean benchmark_cdi "promete CDI"
         boolean fundo_varejo "não exclusivo, público geral"
+        string publico_alvo
+        string exclusivo
+        string situacao
         date dt_inicio
         date dt_fim
-        int dias_com_cota
-        int dias_cdi
+        long dias_com_cota
+        long dias_cdi
+        boolean periodo_completo "cota no 1º e no último dia da janela"
         boolean elegivel "entra no ranking"
         string motivo_inelegivel
+        double cota_inicio
+        double cota_fim
         double rentab_periodo
         double cdi_periodo
         double excesso_cdi
-        double pct_cdi
+        double pct_cdi "1,0 = 100% do CDI"
         boolean bate_cdi "a resposta"
         double volatilidade_anual
         double max_drawdown
         double maior_retorno_abs_dia
+        boolean retorno_suspeito "algum dia acima de ±50%"
         decimal captacao_liquida
         decimal pl_final
         int nr_cotst_final
+        timestamp _gold_ts
     }
 ```

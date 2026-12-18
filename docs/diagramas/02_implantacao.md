@@ -20,12 +20,14 @@ flowchart TB
     subgraph WS[Workspace Databricks]
         GF[Git folder<br/>/Users/seu-usuario/fundos-vs-cdi-pipeline]
         NB[Notebooks<br/>00_setup · bronze · silver · gold]
+        TS[tests/run_unit_tests<br/>+ src/fundos_utils.py]
         SL[[Compute serverless]]
         JOB[Job diário<br/>Databricks Workflows]
         WH[[SQL warehouse serverless]]
         DASH[Dashboard<br/>Databricks SQL]
-        GF --> NB
+        GF --> NB & TS
         NB -->|execução manual| SL
+        TS -->|pytest| SL
     end
 
     subgraph UC[Unity Catalog: catálogo workspace]
@@ -39,7 +41,7 @@ flowchart TB
     SL -->|lê arquivos| VOL
     SL -->|grava| DELTA
 
-    NB -.->|tasks| JOB
+    NB & TS -.->|tasks| JOB
     JOB -.->|executa em| SL
     JOB -.->|download automático| CVM
     JOB -.->|download automático| BCB

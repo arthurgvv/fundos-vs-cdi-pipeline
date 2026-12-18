@@ -19,20 +19,21 @@ flowchart LR
     V --> B[Bronze<br/>dado bruto em Delta]
     B --> S[Silver<br/>limpo e tipado]
     S --> G[Gold<br/>métricas vs CDI]
-    G --> D[Dashboard<br/>Databricks SQL]
+    G -.-> D[Dashboard<br/>Databricks SQL<br/>planejado]
+    T[15 testes unitários<br/>+ checagens por camada] -.- B & S & G
 ```
 
 | Camada | O que faz |
 |---|---|
 | **Bronze** | Cópia fiel da fonte em Delta (tudo `STRING`) + `_ingestion_ts` e `_source_file` |
-| **Silver** | Tipagem, deduplicação, remoção de cotas nulas ou zeradas |
-| **Gold** | Rentabilidade vs CDI, volatilidade, drawdown, captação líquida |
+| **Silver** | Tipagem, CNPJ padronizado, deduplicação, remoção de cotas nulas, zeradas ou negativas |
+| **Gold** | Rentabilidade vs CDI (`bate_cdi`, `pct_cdi`), volatilidade, drawdown, captação líquida, filtros `elegivel` e `fundo_varejo` |
 
-- **Orquestração:** Databricks Workflows, com job diário e alerta em falha
+- **Orquestração:** Databricks Workflows, com job diário e alerta em falha *(planejado; hoje roda como execução avulsa)*
 - **Governança:** Unity Catalog (catálogo, schemas e Volume para arquivos brutos)
-- **Qualidade:** checagens em cada camada
+- **Qualidade:** 15 testes unitários + checagens em cada camada (ver [Qualidade e testes](#qualidade-e-testes))
 
-Mais detalhes: [diagramas](docs/diagramas/README.md) (componentes, implantação, orquestração, modelo de dados) ·
+Mais detalhes: [diagramas](docs/diagramas/README.md) (componentes, implantação, orquestração, modelo de dados, linhagem, cálculo das métricas) ·
 [decisões](docs/decisoes.md) · [fontes](docs/fontes.md) · [plano](docs/plano.md)
 
 ## Resultado

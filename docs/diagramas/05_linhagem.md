@@ -1,7 +1,7 @@
-# Linhagem das colunas: da fonte até a Silver
+# Linhagem das colunas: da fonte até a Gold
 
-De onde vem cada coluna da Silver e qual transformação ela sofre no caminho. É o mapa para responder
-"este número veio de onde?". A parte da Gold (até as métricas) entra quando a Gold for implementada.
+De onde vem cada coluna e qual transformação ela sofre no caminho. É o mapa para responder
+"este número veio de onde?". As fórmulas da Gold em detalhe estão em [06_calculo_metricas.md](06_calculo_metricas.md).
 
 ## Informe diário → `cota_diaria`
 
@@ -61,4 +61,43 @@ flowchart LR
     A[informe: 00.017.024/0001-53] -->|regexp_replace| K((cnpj_classe<br/>00017024000153))
     C[cadastro: 00017024000153] -->|já só dígitos| K
     K --> J[join cota_diaria ↔ classe_fundo<br/>cobertura: 97,8% das classes]
+```
+
+## Silver → Gold: de onde sai cada coluna de `fundo_desempenho`
+
+```mermaid
+flowchart LR
+    subgraph S[Silver]
+        q[cota_diaria.vl_quota]
+        cp[cota_diaria.captc_dia / resg_dia]
+        pl[cota_diaria.vl_patrim_liq / nr_cotst]
+        t[cdi_diario.taxa_dia]
+        k[classe_fundo.indicador_desempenho]
+        e[classe_fundo.exclusivo / publico_alvo]
+        n[classe_fundo.denominacao_social / classificacao]
+    end
+    subgraph G[fundos_gold.fundo_desempenho]
+        r[rentab_periodo]
+        v[volatilidade_anual]
+        dd[max_drawdown]
+        cdi[cdi_periodo]
+        b[pct_cdi · excesso_cdi · bate_cdi]
+        el[elegivel · motivo_inelegivel]
+        cl[captacao_liquida]
+        fim[pl_final · nr_cotst_final]
+        bc[benchmark_cdi]
+        vj[fundo_varejo]
+        nm[denominacao_social · classificacao]
+    end
+    q -->|cota_fim / cota_inicio − 1| r
+    q -->|retorno diário → desvio padrão × √252| v
+    q -->|cota / pico − 1 → mínimo| dd
+    q -->|datas e maior retorno diário| el
+    t -->|∏ 1 + taxa − 1 no período do fundo| cdi
+    r & cdi --> b
+    cp -->|Σ captação − resgate| cl
+    pl -->|valor do último dia| fim
+    k -->|= DI de um dia| bc
+    e -->|N e Público Geral| vj
+    n -->|left join cnpj_classe| nm
 ```
